@@ -167,6 +167,9 @@ function main(){
   # Preview Command
   PREVIEW_CMD=$(get_preview_command)
 
+  # Temp dir for preview thumbnails
+  PREVIEW_PATH=$(mktemp -d --tmpdir=/tmp iconpreviews_${USER}.XXXXXXXX)
+
   # Icon search paths: system + user (override with $ICONBROWSER_DIRS)
   ICON_DIRS=(/usr/share/icons /usr/share/pixmaps "$HOME/.local/share/icons" "$HOME/.icons")
   [[ -n "$ICONBROWSER_DIRS" ]] && read -r -a ICON_DIRS <<< "$ICONBROWSER_DIRS"
