@@ -72,7 +72,6 @@ function get_preview_command(){
       ;;
 
       kitty)
-        preview_command="kitty icat --clear --transfer-mode=memory --stdin=no --place=\${PH_W}x\${PH_H}@\${CENTER_X}x\${CENTER_Y} \$FILE"
       ;;
 
       wezterm)
@@ -211,31 +210,51 @@ function main(){
     [ -z \"\$FZF_PREVIEW_COLUMNS\" ] && max_width=\$((\$(tput cols) - 8)) || max_width=\$FZF_PREVIEW_COLUMNS
     [ -z \"\$FZF_PREVIEW_LINES\" ] && max_height=\$((\$(tput lines) - 8)) || max_height=\$FZF_PREVIEW_LINES
 
-    # Approx 48px thumb footprint in cells (common cell ~8x16px); clamp for narrow windows.
-    PH_W=6
-    PH_H=3
+  # Run fzf with preview. Basename is shown; the full path is what gets copied.
+  icon=$(find "${ICON_DIRS[@]}" -type f \( -iname '*.png' -o -iname '*.svg' -o -iname '*.xpm' \) 2>/dev/null | sort -u | fzf --prompt="Icon > " --scheme=path --exact --tiebreak=length,index --delimiter=/ --with-nth=-1 --preview="
+    FILE={}
 
-    # icat --place is relative to the whole terminal window, so offset by the
-    # fzf preview pane's own position (falls back to 0 if unset).
-    [ -z "\$FZF_PREVIEW_LEFT" ] && FZF_PREVIEW_LEFT=0
-    [ -z "\$FZF_PREVIEW_TOP" ] && FZF_PREVIEW_TOP=0
-    CENTER_X=\$(( FZF_PREVIEW_LEFT + (\$max_width - \$PH_W) / 2 )) ; [ \"\$CENTER_X\" -lt 0 ] && CENTER_X=0
-    CENTER_Y=\$(( FZF_PREVIEW_TOP + (\$max_height - \$PH_H) / 2 )) ; [ \"\$CENTER_Y\" -lt 0 ] && CENTER_Y=0
+    # Upscale the icon so it's actually visible in the preview pane.
+    THUMB="$PREVIEW_PATH/thumb.png"
+    magick -background none "\$FILE" -filter point -resize 48x48 PNG32:"\$THUMB" 2>/dev/null
+    FILE="\$THUMB"
 
-    $PREVIEW_CMD
-  ")
+    # Determine the x position for the image to be drawn
+    X=\$((\$(tput cols) / 2 + 2))
 
-  # ESC/Ctrl-C aborts fzf with empty $icon -> exit cleanly, skip copy
-  [[ -n "$icon" ]] || exit 130
+    # Determine the size of the image to be drawn
+    [ -z \"\$FZF_PREVIEW_COLUMNS\" ] && max_width=\$((\$(tput cols) - 8)) || max_width=\$FZF_PREVIEW_COLUMNS
+    [ -z \"\$FZF_PREVIEW_LINES\" ] && max_height=\$((\$(tput lines) - 8)) || max_height=\$FZF_PREVIEW_LINES
 
-  # Exit ueberzugpp layer
-  if [[ $PREVIEW_CMD = ueberzugpp* ]] ; then
-    ueberzugpp cmd -s "$SOCKET" -a exit
-  fi
+  # Run fzf with preview. Basename is shown; the full path is what gets copied.
+  icon=$(find "${ICON_DIRS[@]}" -type f \( -iname '*.png' -o -iname '*.svg' -o -iname '*.xpm' \) 2>/dev/null | sort -u | fzf --prompt="Icon > " --scheme=path --exact --tiebreak=length,index --delimiter=/ --with-nth=-1 --preview="
+    FILE={}
 
-  # Copy icon path to clipboard
-  copy "$icon"
-}
+    # Upscale the icon so it's actually visible in the preview pane.
+    THUMB="$PREVIEW_PATH/thumb.png"
+    magick -background none "\$FILE" -filter point -resize 48x48 PNG32:"\$THUMB" 2>/dev/null
+    FILE="\$THUMB"
 
-parse_arguments $@
-main
+    # Determine the x position for the image to be drawn
+    X=\$((\$(tput cols) / 2 + 2))
+
+    # Determine the size of the image to be drawn
+    [ -z \"\$FZF_PREVIEW_COLUMNS\" ] && max_width=\$((\$(tput cols) - 8)) || max_width=\$FZF_PREVIEW_COLUMNS
+    [ -z \"\$FZF_PREVIEW_LINES\" ] && max_height=\$((\$(tput lines) - 8)) || max_height=\$FZF_PREVIEW_LINES
+
+  # Run fzf with preview. Basename is shown; the full path is what gets copied.
+  icon=$(find "${ICON_DIRS[@]}" -type f \( -iname '*.png' -o -iname '*.svg' -o -iname '*.xpm' \) 2>/dev/null | sort -u | fzf --prompt="Icon > " --scheme=path --exact --tiebreak=length,index --delimiter=/ --with-nth=-1 --preview="
+    FILE={}
+
+    # Upscale the icon so it's actually visible in the preview pane.
+    THUMB="$PREVIEW_PATH/thumb.png"
+    magick -background none "\$FILE" -filter point -resize 48x48 PNG32:"\$THUMB" 2>/dev/null
+    FILE="\$THUMB"
+
+    # Determine the x position for the image to be drawn
+    X=\$((\$(tput cols) / 2 + 2))
+
+    # Determine the size of the image to be drawn
+    [ -z \"\$FZF_PREVIEW_COLUMNS\" ] && max_width=\$((\$(tput cols) - 8)) || max_width=\$FZF_PREVIEW_COLUMNS
+    [ -z \"\$FZF_PREVIEW_LINES\" ] && max_height=\$((\$(tput lines) - 8)) || max_height=\$FZF_PREVIEW_LINES
+
