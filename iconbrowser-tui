@@ -203,8 +203,8 @@ function main(){
   FZF_PREVIEW_LEFT=$(( $(tput cols) - PREVIEW_W ))
   FZF_PREVIEW_TOP=0
   export FZF_PREVIEW_LEFT FZF_PREVIEW_TOP
-  icon=$(find "${ICON_DIRS[@]}" -type f \( -iname '*.png' -o -iname '*.svg' -o -iname '*.xpm' \) 2>/dev/null | sort -u | fzf --prompt="Icon > " --scheme=path --exact --tiebreak=begin,length,index --delimiter=/ --with-nth=-1 --preview-window=right,${PREVIEW_W},border-none,wrap --preview="
-    FILE={}
+  icon=$(find "${ICON_DIRS[@]}" -type f \( -iname '*.png' -o -iname '*.svg' -o -iname '*.xpm' \) 2>/dev/null | sort -u | while IFS= read -r f; do b=${f##*/}; b=${b%.*}; printf '%s\t%s\n' "$b" "$f"; done | fzf --prompt="Icon > " --scheme=path --exact --tiebreak=begin,length,index --delimiter='\t' --with-nth=1 --accept-nth=2 --preview-window=right,${PREVIEW_W},border-none,wrap --preview="
+    FILE={2}
     printf '%s\n' "\$FILE"
 
     # Upscale the icon so it's actually visible in the preview pane.
