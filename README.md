@@ -37,9 +37,13 @@ Icon > firefox
 - `xclip` (X11) or `wl-copy` (Wayland)
 - Icon preview (optional): `ueberzugpp`, `chafa`, or kitty icat (in the kitty terminal)
 
-Icons are upscaled to 48×48 for the preview pane before being handed to
-the renderer, so small theme icons are actually visible. SVG icons are
-rasterized by ImageMagick, so they preview too.
+Icons are upscaled to 48×48 for the preview pane (nearest-neighbor, so
+small theme icons stay sharp instead of blurring), then handed to the
+renderer. SVG icons are rasterized by ImageMagick, so they preview too.
+
+Search is exact-substring with path-aware ranking (`--scheme=path`), so a
+query like `fire` puts icons whose *name* starts with `fire` first instead
+of arbitrary mid-path matches.
 
 ## Install
 

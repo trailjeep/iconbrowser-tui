@@ -196,12 +196,12 @@ function main(){
 
 
   # Run fzf with preview. Basename is shown; the full path is what gets copied.
-  icon=$(find "${ICON_DIRS[@]}" -type f \( -iname '*.png' -o -iname '*.svg' -o -iname '*.xpm' \) 2>/dev/null | sort -u | fzf --prompt="Icon > " --delimiter=/ --with-nth=-1 --preview="
+  icon=$(find "${ICON_DIRS[@]}" -type f \( -iname '*.png' -o -iname '*.svg' -o -iname '*.xpm' \) 2>/dev/null | sort -u | fzf --prompt="Icon > " --scheme=path --exact --tiebreak=length,index --delimiter=/ --with-nth=-1 --preview="
     FILE={}
 
     # Upscale the icon so it's actually visible in the preview pane.
     THUMB="$PREVIEW_PATH/thumb.png"
-    magick -background none "\$FILE" -resize 48x48 PNG32:"\$THUMB" 2>/dev/null
+    magick -background none "\$FILE" -filter point -resize 48x48 PNG32:"\$THUMB" 2>/dev/null
     FILE="\$THUMB"
 
     # Determine the x position for the image to be drawn
