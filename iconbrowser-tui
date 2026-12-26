@@ -72,7 +72,7 @@ function get_preview_command(){
       ;;
 
       kitty)
-        preview_command="kitty icat --clear --transfer-mode=memory --stdin=no --place=\${max_width}x\${max_height}@0x0 \$FILE"
+        preview_command="kitty icat --clear --transfer-mode=memory --stdin=no --place=\${PH_W}x\${PH_H}@\${CENTER_X}x\${CENTER_Y} \$FILE"
       ;;
 
       wezterm)
@@ -210,6 +210,12 @@ function main(){
     # Determine the size of the image to be drawn
     [ -z \"\$FZF_PREVIEW_COLUMNS\" ] && max_width=\$((\$(tput cols) - 8)) || max_width=\$FZF_PREVIEW_COLUMNS
     [ -z \"\$FZF_PREVIEW_LINES\" ] && max_height=\$((\$(tput lines) - 8)) || max_height=\$FZF_PREVIEW_LINES
+
+    # Approx 48px thumb footprint in cells (common cell ~8x16px); clamp for narrow windows.
+    PH_W=6
+    PH_H=3
+    CENTER_X=\$(( (\$max_width - \$PH_W) / 2 )) ; [ \"\$CENTER_X\" -lt 0 ] && CENTER_X=0
+    CENTER_Y=\$(( (\$max_height - \$PH_H) / 2 )) ; [ \"\$CENTER_Y\" -lt 0 ] && CENTER_Y=0
 
     $PREVIEW_CMD
   ")
