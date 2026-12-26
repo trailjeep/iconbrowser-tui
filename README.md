@@ -33,8 +33,13 @@ Icon > firefox
 ## Dependencies
 
 - `fzf`
+- `magick` (ImageMagick) — used to upscale icons to a 48×48 preview
 - `xclip` (X11) or `wl-copy` (Wayland)
 - Icon preview (optional): `ueberzugpp`, `chafa`, or kitty icat (in the kitty terminal)
+
+Icons are upscaled to 48×48 for the preview pane before being handed to
+the renderer, so small theme icons are actually visible. SVG icons are
+rasterized by ImageMagick, so they preview too.
 
 ## Install
 

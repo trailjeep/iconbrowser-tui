@@ -140,6 +140,10 @@ function check_dependencies(){
     printf "\n\x1b[1;2;31mError: Missing dependency\n\x1b[0mCould not find \x1b[1;3m'%s'\x1b[0m, is it installed?\n\n" "fzf" >&2
     exit 1
   }
+  type -p "magick" &>/dev/null || {
+    printf "\n\x1b[1;2;31mError: Missing dependency\n\x1b[0mCould not find \x1b[1;3m'%s'\x1b[0m, is it installed?\n\n" "magick" >&2
+    exit 1
+  }
 
   case $XDG_SESSION_TYPE in
     x11) CLIP_TOOL=xclip ;;
@@ -191,6 +195,11 @@ function main(){
   # Run fzf with preview. Basename is shown; the full path is what gets copied.
   icon=$(find "${ICON_DIRS[@]}" -type f \( -iname '*.png' -o -iname '*.svg' -o -iname '*.xpm' \) 2>/dev/null | sort -u | fzf --prompt="Icon > " --delimiter=/ --with-nth=-1 --preview="
     FILE={}
+
+    # Upscale the icon so it's actually visible in the preview pane.
+    THUMB="$PREVIEW_PATH/thumb.png"
+    magick -background none "$FILE" -resize 48x48 PNG32:"$THUMB" 2>/dev/null
+    FILE="$THUMB"
 
     # Determine the x position for the image to be drawn
     X=\$((\$(tput cols) / 2 + 2))
