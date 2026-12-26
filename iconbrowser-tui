@@ -196,7 +196,14 @@ function main(){
 
 
   # Run fzf with preview. Basename is shown; the full path is what gets copied.
-  icon=$(find "${ICON_DIRS[@]}" -type f \( -iname '*.png' -o -iname '*.svg' -o -iname '*.xpm' \) 2>/dev/null | sort -u | fzf --prompt="Icon > " --scheme=path --exact --tiebreak=length,index --delimiter=/ --with-nth=-1 --preview-window=right,12,border-none --preview="
+  # Preview pane geometry: 12-col right pane; export the pane origin so the
+  # preview subprocess can center icat without TTY queries (tput fails there).
+  PREVIEW_W=12
+  export PREVIEW_W
+  FZF_PREVIEW_LEFT=$(( $(tput cols) - PREVIEW_W ))
+  FZF_PREVIEW_TOP=0
+  export FZF_PREVIEW_LEFT FZF_PREVIEW_TOP
+  icon=$(find "${ICON_DIRS[@]}" -type f \( -iname '*.png' -o -iname '*.svg' -o -iname '*.xpm' \) 2>/dev/null | sort -u | fzf --prompt="Icon > " --scheme=path --exact --tiebreak=begin,length,index --delimiter=/ --with-nth='{-3}/{-1}' --preview-window=right,${PREVIEW_W},border-none --preview="
     FILE={}
 
     # Upscale the icon so it's actually visible in the preview pane.
@@ -215,8 +222,8 @@ function main(){
     PH_W=6
     PH_H=3
 
-    FZF_PREVIEW_LEFT=\$((\$(tput cols) - \$FZF_PREVIEW_COLUMNS))
-    FZF_PREVIEW_TOP=0
+    [ -z "\$FZF_PREVIEW_LEFT" ] && FZF_PREVIEW_LEFT=0
+    [ -z "\$FZF_PREVIEW_TOP" ] && FZF_PREVIEW_TOP=0
     CENTER_X=\$(( FZF_PREVIEW_LEFT + (\$FZF_PREVIEW_COLUMNS - \$PH_W) / 2 )) ; [ \"\$CENTER_X\" -lt 0 ] && CENTER_X=0
     CENTER_Y=\$(( FZF_PREVIEW_TOP + (\$FZF_PREVIEW_LINES - \$PH_H) / 2 )) ; [ \"\$CENTER_Y\" -lt 0 ] && CENTER_Y=0
 
