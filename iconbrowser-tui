@@ -72,7 +72,7 @@ function get_preview_command(){
       ;;
 
       kitty)
-        preview_command="kitty icat --clear --transfer-mode=memory --stdin=no --place=${PH_W}x${PH_H}@${CENTER_X}x${CENTER_Y} $FILE"
+        preview_command="kitty icat --clear --transfer-mode=memory --stdin=no --place=\${PH_W}x\${PH_H}@\${CENTER_X}x\${CENTER_Y} \$FILE"
       ;;
 
       wezterm)
