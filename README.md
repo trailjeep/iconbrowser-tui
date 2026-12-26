@@ -1,0 +1,50 @@
+# iconbrowser-tui
+
+Browse and search system & user icons in the terminal with [fzf](https://github.com/junegunn/fzf),
+and copy the full path of the selected icon to the clipboard.
+
+Built by adapting [DCoderUltra/fontpreview-tui](https://codeberg.org/DCoderUltra/fontpreview-tui).
+
+## Search paths
+
+By default it searches:
+
+- `/usr/share/icons`
+- `/usr/share/pixmaps`
+- `~/.local/share/icons`
+- `~/.icons`
+
+Override with the `ICONBROWSER_DIRS` env var (space-separated paths):
+
+```bash
+ICONBROWSER_DIRS="/opt/custom-icons ~/my-icons" iconbrowser
+```
+
+## Usage
+
+Run `iconbrowser` and type to filter. Enter copies the full path of the
+selected icon to the clipboard. The list shows basenames; the copied value is
+the full path. ESC/Ctrl-C exits cleanly without copying.
+
+```
+Icon > firefox
+```
+
+## Dependencies
+
+- `fzf`
+- `xclip` (X11) or `wl-copy` (Wayland)
+- Icon preview (optional): `ueberzugpp`, `chafa`, or kitty icat (in the kitty terminal)
+
+## Install
+
+```bash
+make install          # -> /usr/bin/iconbrowser-tui
+make local_install    # symlink from any local bin dir
+```
+
+## Files
+
+Icons are discovered among `*.png`, `*.svg`, and `*.xpm` files. Duplicate
+paths are de-duplicated; identical basenames from different themes are kept
+(disambiguate by searching the full path).

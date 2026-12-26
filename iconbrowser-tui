@@ -1,0 +1,218 @@
+#!/bin/bash
+
+VERSION=0.1
+
+# Parse the arguments
+function parse_arguments(){
+
+  options=$(getopt -o hv --long help,version -- "$@")
+  eval set -- "$options"
+
+  [[ $? -ne 0 ]]  && echo "\x1b[1;31mError parsing arguments\x1b[0m" && exit 1
+
+  while true; do
+      case "$1" in
+          -h|--help) show_help && exit 0 ;;
+          -v|--version) printf "iconbrowser-tui \x1b[1;32m%s\x1b[0m\n" $VERSION && exit 0 ;;
+          --) break ;;
+      esac
+      shift
+  done
+
+}
+
+function show_help(){
+  printf "\n%s\n" "\
+  usage: iconbrowser [-h] [--version]
+
+  Browse and search system & user icons inside the terminal.
+  Selecting an icon with fzf copies its full path to the clipboard.
+
+  optional arguments:
+     -h, --help            show this help message and exit
+     -v, --version         show the version of iconbrowser-tui you are using
+  "
+}
+
+# Determine and set the terminal emulator
+get_terminal() {
+  if [ -n "$KONSOLE_VERSION" ]; then terminal="konsole"                                                    
+  elif [ -n "$GNOME_TERMINAL_SCREEN" ] || [ -n "$GNOME_TERMINAL_SERVICE" ]; then terminal="gnome-terminal"  
+  elif [ "$TERM_PROGRAM" = "iTerm.app" ]; then terminal="iterm"                                            
+  elif [ "$TERM_PROGRAM" = "Apple_Terminal" ]; then terminal="apple-terminal"                              
+  elif [ "$COLORTERM" = "truecolor" ] && [[ "$TERM" =~ "xterm-kitty" ]]; then terminal="kitty"              
+  elif [ "$COLORTERM" = "truecolor" ] && [[ "$TERM_PROGRAM" =~ "WezTerm" ]]; then terminal="wezterm"        
+  elif [[ "$TERM" =~ "rxvt" ]]; then terminal="rxvt"                                                        
+  elif [[ "$TERM" =~ "wayst" ]]; then terminal="wayst"                                                      
+  elif [[ "$TERM" =~ "xterm" ]]; then terminal="xterm"                                                      
+  elif [[ "$TERM" =~ "st" ]]; then terminal="st"                                                            
+  elif [[ "$TERM" =~ "linux" ]]; then terminal="linux-console"                                              
+  else terminal="unknown"
+  fi
+  echo $terminal
+}
+
+# Set the preview command for the current terminal
+function get_preview_command(){
+
+  case "$TERMINAL" in
+
+      konsole)
+        if check_dependencie "ueberzugpp" ; then
+           preview_command="ueberzugpp cmd -s \$SOCKET -i fzfpreview -a add -x \$X -y '1' --max-width \$max_width --max-height \$max_height -f \$FILE"
+        elif check_dependencie "chafa" ; then
+          if check_dependencie "libsixel-config" ; then
+            preview_command="chafa -f sixels -s \${max_width}x\${max_height} \$FILE"
+          else
+            preview_command="chafa -f iterm -s \${max_width}x\${max_height} \$FILE"
+          fi
+        else
+          preview_command="printf '\n\x1b[1;2;31mError: Unable to display images without \x1b[4mchafa or ueberzugpp\x1b[24m!\x1b[0m\n\n'"
+        fi
+      ;;
+
+      kitty)
+        preview_command="kitty icat --clear --transfer-mode=memory --stdin=no --place=\${max_width}x\${max_height}@0x0 \$FILE"
+      ;;
+
+      wezterm)
+        if check_dependencie "ueberzugpp" ; then
+           preview_command="ueberzugpp cmd -s \$SOCKET -i fzfpreview -a add -x \$X -y '1' --max-width \$max_width --max-height \$max_height -f \$FILE"
+        elif check_dependencie "chafa" ; then
+          if check_dependencie "libsixel-config" ; then
+            preview_command="chafa -f sixels -O 9 -s \${max_width}x\${max_height} \$FILE"
+          else
+            preview_command="chafa -f iterm -O 9 -s \${max_width}x\${max_height} \$FILE"
+          fi
+        else
+          preview_command="echo \$FILE && wezterm imgcat \$FILE"
+        fi
+      ;;
+
+      linux-console)
+        preview_command="printf '\n\x1b[1;31mError: Unable to view icons on \x1b[4mLinux Console\x1b[24m!\x1b[0m\n\n'"
+      ;;
+
+      *)
+        if check_dependencie "ueberzugpp" ; then
+          preview_command="ueberzugpp cmd -s \$SOCKET -i fzfpreview -a add -x \$X -y '1' --max-width \$max_width --max-height \$max_height -f \$FILE"
+        else
+          preview_command="printf '\n\x1b[1;2;31mError: Unable to display images without \x1b[4mueberzugpp\x1b[24m!\x1b[0m\n\n'"
+        fi
+      ;;
+
+  esac
+  echo $preview_command
+}
+
+function copy(){
+  path=$1
+  case $XDG_SESSION_TYPE in
+    x11) if check_dependencie "xclip" ; then printf '%s' "$path" | xclip -selection clipboard >/dev/null 2>&1 </dev/null ; fi ;;
+    wayland) if check_dependencie "wl-copy" ; then wl-copy "$path" </dev/null >/dev/null 2>&1 ; fi ;;
+    *) printf "\x1b[1;2;31mError: Unable to detect display server.\x1b[0m\nYour current \$XDG_SESSION_TYPE = $XDG_SESSION_TYPE\n\x1b[2mCompatible ones: [x11, wayland]\x1b[0m\n\n"
+  esac
+
+}
+
+function error(){
+  printf "\n\x1b[1;2;31mError: $1\n\n"
+  exit 1
+}
+
+
+
+# Terminate uberzug process.
+cleanup() {
+  ueberzugpp cmd -s "$SOCKET" -a exit
+}
+
+
+# Check for a specific dependencie
+function check_dependencie(){
+  type -p "$1" &> /dev/null || return 1
+  return 0
+}
+
+# Checkig if needed dependencies are installed
+function check_dependencies(){
+  type -p "fzf" &>/dev/null || {
+    printf "\n\x1b[1;2;31mError: Missing dependency\n\x1b[0mCould not find \x1b[1;3m'%s'\x1b[0m, is it installed?\n\n" "fzf" >&2
+    exit 1
+  }
+
+  case $XDG_SESSION_TYPE in
+    x11) CLIP_TOOL=xclip ;;
+    wayland) CLIP_TOOL=wl-copy ;;
+    *) printf "\x1b[1;2;31mError: Unable to detect display server.\x1b[0m\nYour current \$XDG_SESSION_TYPE = $XDG_SESSION_TYPE\n\x1b[2mCompatible ones: [x11, wayland]\x1b[0m\n\n" >&2; exit 1 ;;
+  esac
+  type -p "$CLIP_TOOL" &>/dev/null || {
+    printf "\n\x1b[1;2;31mError: Missing dependency\n\x1b[0mCould not find \x1b[1;3m'%s'\x1b[0m, is it installed?\n\n" "$CLIP_TOOL" >&2
+    exit 1
+  }
+}
+
+function main(){
+
+  # Call function to verify if dependencies are installed
+  check_dependencies
+
+  # Terminal being used
+  TERMINAL=$(get_terminal)
+
+  # Preview Command
+  PREVIEW_CMD=$(get_preview_command)
+
+  # Icon search paths: system + user (override with $ICONBROWSER_DIRS)
+  ICON_DIRS=(/usr/share/icons /usr/share/pixmaps "$HOME/.local/share/icons" "$HOME/.icons")
+  [[ -n "$ICONBROWSER_DIRS" ]] && read -r -a ICON_DIRS <<< "$ICONBROWSER_DIRS"
+
+  # Check if uberzug will be used.
+  if [[ $PREVIEW_CMD = ueberzugpp* ]] ; then
+
+    # Call the cleanup function if some of the following actions happen.
+    trap cleanup HUP INT QUIT TERM EXIT
+
+    # Create a file in tmp with a new UUID value
+    UB_PID_FILE="/tmp/.$(uuidgen)"
+
+    # Create a layer to display images on the terminal.
+    ueberzugpp layer --no-stdin --silent --use-escape-codes --pid-file "$UB_PID_FILE"
+
+    # Store the Ueberzug Process ID
+    UB_PID=$(cat "$UB_PID_FILE")
+
+    # Create unix socket for the uberzug process
+    export SOCKET="/tmp"/ueberzugpp-"$UB_PID".socket
+
+  fi
+
+
+  # Run fzf with preview. Basename is shown; the full path is what gets copied.
+  icon=$(find "${ICON_DIRS[@]}" -type f \( -iname '*.png' -o -iname '*.svg' -o -iname '*.xpm' \) 2>/dev/null | sort -u | fzf --prompt="Icon > " --delimiter=/ --with-nth=-1 --preview="
+    FILE={}
+
+    # Determine the x position for the image to be drawn
+    X=\$((\$(tput cols) / 2 + 2))
+
+    # Determine the size of the image to be drawn
+    [ -z \"\$FZF_PREVIEW_COLUMNS\" ] && max_width=\$((\$(tput cols) - 8)) || max_width=\$FZF_PREVIEW_COLUMNS
+    [ -z \"\$FZF_PREVIEW_LINES\" ] && max_height=\$((\$(tput lines) - 8)) || max_height=\$FZF_PREVIEW_LINES
+
+    $PREVIEW_CMD
+  ")
+
+  # ESC/Ctrl-C aborts fzf with empty $icon -> exit cleanly, skip copy
+  [[ -n "$icon" ]] || exit 130
+
+  # Exit ueberzugpp layer
+  if [[ $PREVIEW_CMD = ueberzugpp* ]] ; then
+    ueberzugpp cmd -s "$SOCKET" -a exit
+  fi
+
+  # Copy icon path to clipboard
+  copy "$icon"
+}
+
+parse_arguments $@
+main
