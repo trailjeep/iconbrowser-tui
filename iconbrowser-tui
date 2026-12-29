@@ -209,11 +209,14 @@ icon=$(find "${ICON_DIRS[@]}" -type f \( -iname "*.png" -o -iname "*.svg" -o -in
 
     # kitty icat renders SVG natively (vector => crisp). Rasterize only PNG/XPM.
     THUMB="$PREVIEW_PATH/thumb.png"
+    # Rasterize SVG at high density (vector re-render => crisp AND fixed 48px size).
+    # PNG/XPM are near-48 already; keep point filter for them.
     case "\$FILE" in
-      *.svg) ;;
-      *) magick -background none "\$FILE" -filter point -resize 48x48 PNG32:"\$THUMB" 2>/dev/null
-         FILE="\$THUMB" ;;
+      *.svg) FLAGS="-density 192 -background none";;
+      *)     FLAGS="-background none -filter point";;
     esac
+    magick $FLAGS "\$FILE" -resize 48x48 PNG32:"\$THUMB" 2>/dev/null
+    FILE="\$THUMB"
 
     # Determine the x position for the image to be drawn
     X=\$((\$(tput cols) / 2 + 2))
