@@ -207,10 +207,13 @@ icon=$(find "${ICON_DIRS[@]}" -type f \( -iname "*.png" -o -iname "*.svg" -o -in
     FILE={2}
     printf '%s\n' "\$FILE"
 
-    # Upscale the icon so it's actually visible in the preview pane.
+    # kitty icat renders SVG natively (vector => crisp). Rasterize only PNG/XPM.
     THUMB="$PREVIEW_PATH/thumb.png"
-    SZ=48; FLT=point; case "\$FILE" in *.svg) SZ=96; FLT=Lanczos;; esac; magick -background none "\$FILE" -filter \$FLT -resize \$SZ PNG32:"\$THUMB" 2>/dev/null
-    FILE="\$THUMB"
+    case "\$FILE" in
+      *.svg) ;;
+      *) magick -background none "\$FILE" -filter point -resize 48x48 PNG32:"\$THUMB" 2>/dev/null
+         FILE="\$THUMB" ;;
+    esac
 
     # Determine the x position for the image to be drawn
     X=\$((\$(tput cols) / 2 + 2))
