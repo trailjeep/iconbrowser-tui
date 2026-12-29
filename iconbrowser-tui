@@ -213,16 +213,13 @@ icon=$(find "${ICON_DIRS[@]}" -type f \( -iname "*.png" -o -iname "*.svg" -o -in
     # PNG/XPM are near-48 already; keep point filter for them.
     # Symbolic icons are monochrome (black) => invisible on dark panes.
     # Match Aylur's browser: Gtk.Image tints symbolic white; we recolor to white, keeping alpha.
-    if [[ "\$FILE" == *-symbolic.* ]]; then
-      TINT="-fill white -colorize 100%"
-    else
-      TINT=""
-    fi
     case "\$FILE" in
       *.svg) magick -background none -density 192 "\$FILE" -resize 48x48 PNG32:"\$THUMB" 2>/dev/null;;
       *)     magick -background none "\$FILE" -filter point -resize 48x48 PNG32:"\$THUMB" 2>/dev/null;;
     esac
-    [[ -n "$TINT" ]] && magick "\$THUMB" $TINT PNG32:"\$THUMB" 2>/dev/null
+    if [[ "\$FILE" == *-symbolic.* ]]; then
+      magick "\$THUMB" -fill white -colorize 100% PNG32:"\$THUMB" 2>/dev/null
+    fi
     FILE="\$THUMB"
 
     # Determine the x position for the image to be drawn
