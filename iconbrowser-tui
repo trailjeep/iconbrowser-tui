@@ -214,7 +214,7 @@ icon=$(find "${ICON_DIRS[@]}" -type f \( -iname "*.png" -o -iname "*.svg" -o -in
     # Symbolic icons are monochrome (black) => invisible on dark panes.
     # Match Aylur's browser: Gtk.Image tints symbolic white; we recolor to white, keeping alpha.
     case "\$FILE" in
-      *.svg) magick -background none -density 192 "\$FILE" -resize 48x48 PNG32:"\$THUMB" 2>/dev/null;;
+      *.svg) magick -background none -density 256 "\$FILE" -resize 48x48 PNG32:"\$THUMB" 2>/dev/null;;
       *)     magick -background none "\$FILE" -filter point -resize 48x48 PNG32:"\$THUMB" 2>/dev/null;;
     esac
     if [[ "\$FILE" == *-symbolic.* ]]; then
