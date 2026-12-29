@@ -236,7 +236,7 @@ icon=$(find "${ICON_DIRS[@]}" -type f \( -iname "*.png" -o -iname "*.svg" -o -in
     [ -z "\$FZF_PREVIEW_LEFT" ] && FZF_PREVIEW_LEFT=0
     [ -z "\$FZF_PREVIEW_TOP" ] && FZF_PREVIEW_TOP=0
     CENTER_X=\$(( FZF_PREVIEW_LEFT + (\$FZF_PREVIEW_COLUMNS - \$PH_W) / 2 )) ; [ \"\$CENTER_X\" -lt 0 ] && CENTER_X=0
-    NUDGE_Y=2; CENTER_Y=\$(( FZF_PREVIEW_TOP + (\$FZF_PREVIEW_LINES - \$PH_H) / 2 + NUDGE_Y )) ; [ \"\$CENTER_Y\" -lt 0 ] && CENTER_Y=0
+    CENTER_Y=\$(( FZF_PREVIEW_TOP + 4 )) ; [ \"\$CENTER_Y\" -lt 0 ] && CENTER_Y=0
 
     $PREVIEW_CMD
   ")
