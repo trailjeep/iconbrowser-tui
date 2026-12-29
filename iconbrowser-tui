@@ -209,7 +209,7 @@ icon=$(find "${ICON_DIRS[@]}" -type f \( -iname "*.png" -o -iname "*.svg" -o -in
 
     # Upscale the icon so it's actually visible in the preview pane.
     THUMB="$PREVIEW_PATH/thumb.png"
-    magick -background none "\$FILE" -filter point -resize 48x48 PNG32:"\$THUMB" 2>/dev/null
+    FLT=point; case "\$FILE" in *.svg) FLT=Lanczos;; esac; magick -background none "\$FILE" -filter \$FLT -resize 48x48 PNG32:"\$THUMB" 2>/dev/null
     FILE="\$THUMB"
 
     # Determine the x position for the image to be drawn
